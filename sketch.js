@@ -1,11 +1,11 @@
 let video;
-// let poseNet;
-let poses = [];
 
 const videoCanvas = document.getElementById("videoCanvas");
 const videoCtx = videoCanvas.getContext("2d");
 // const paintCanvas = document.getElementById("paintCanvas");
 // const paintCtx = paintCanvas.getContext("2d");
+
+const circleRadius = 50;
 
 const img = new Image();
 img.src = './trash-icon.webp';
@@ -21,9 +21,32 @@ const margin = 10;
 
 const gem = new Image();
 gem.src = './gem.webp';
-let gemSeen = false;
-let gemX = 0;
-let gemY = 0;
+const gemObj = {
+    x: 0,
+    y: 0,
+    seen: false
+};
+
+const shovelObj = {
+    x: videoCanvas.width - shovel_size - margin,
+    y: margin,
+    size: shovel_size,
+    held: false
+
+};
+
+const trashObj = {
+    x: videoCanvas.width - shovel_size - margin,
+    y: margin + 100,
+    size: shovel_size
+
+};
+
+const handObj = {
+    x: 0,
+    y: 0,
+    detected: false
+};
 
 const hands = new Hands(
     {
@@ -61,7 +84,7 @@ function makeRandomMudSpots(count){
 
     const spots = [];
     const minX = 40; //keep away fRom otheR icons
-    const maxX = videoCanvas.width - 40 -shovel_size - 2*margin;
+    const maxX = videoCanvas.width - 120;
     const minY = 80;
     const maxY = videoCanvas.height - 60;
 
@@ -86,18 +109,6 @@ function makeRandomMudSpots(count){
 
 let mudSpots = makeRandomMudSpots(52);
 
-
-let x_shovel= 0;
-let y_shovel = 0;
-let hasShovel = false;
-
-
-let handX = 0;
-let handY = 0;
-let handDetected = false;
-
-
-const circleRadius = 50;
 // const step_x = video.width / (icons.length + 1);
 
 
@@ -116,15 +127,6 @@ const camera = new Camera(video, {
 });
 camera.start();
 
-// poseNet = ml5.poseNet(video, () => {
-//     console.log("PoseNet model loaded");
-// });
-
-// poseNet.on("pose", (results) => {
-//     poses = results;
-// });
-
-
 function addPalette() {
       for(const mud of mudSpots){
         if(mud.cleaned)continue;
@@ -137,12 +139,11 @@ function addPalette() {
         );
     }
 
-    x_shovel = videoCanvas.width - shovel_size - margin;
-    y_shovel = margin;
-    videoCtx.drawImage(shovel,x_shovel, margin , shovel_size, shovel_size )
-    videoCtx.drawImage(img,x_shovel, margin + 100, shovel_size, shovel_size )
-    if (gemSeen) {
-        videoCtx.drawImage(gem, gemX, gemY, 50, 50);
+
+    videoCtx.drawImage(shovel,shovelObj.x, margin , shovel_size, shovel_size )
+    videoCtx.drawImage(img,shovelObj.x, margin + 100, shovel_size, shovel_size )
+    if (gemObj.seen) {
+        videoCtx.drawImage(gem, gemObj.x, gemObj.y, 50, 50);
     }
 
 }
@@ -155,54 +156,46 @@ function draw() {
     videoCtx.drawImage(video, 0, 0, videoCanvas.width, videoCanvas.height);
     videoCtx.setTransform(1, 0, 0, 1, 0, 0);
 
-
-    const x = handX;
-    const y = handY;
-    const distShovel = Math.sqrt(Math.pow(x - x_shovel, 2) + Math.pow(y - y_shovel, 2));
+    const distShovel = Math.sqrt(Math.pow(handObj.x - shovelObj.x, 2) + Math.pow(handObj.y - shovelObj.y, 2));
 
 
-    if(handDetected){
-        
-        let x_trash = videoCanvas.width - shovel_size - margin;
-        let y_trash = margin + 100;
-        const distTrash = Math.sqrt(Math.pow(x - x_trash, 2) + Math.pow(y - y_trash, 2));
+    if(handObj.detected){
+        const distTrash = Math.sqrt(Math.pow(handObj.x - trashObj.x, 2) + Math.pow(handObj.y - trashObj.y, 2));
     
          if(distShovel < circleRadius){
-            hasShovel= true;   
-        } else{
-            console.log(hasShovel)
-        }
+            shovelObj.held= true;   
+        } 
     
         if(distTrash< circleRadius){
-            hasShovel = false;
+            shovelObj.held = false;
         }
 
         videoCtx.beginPath();
-        videoCtx.arc(handX, handY, 10, 0, Math.PI * 2);
+        videoCtx.arc(handObj.x, handObj.y, 10, 0, Math.PI * 2);
         videoCtx.fillStyle = "rgba(0,255,0,0.6)";
         videoCtx.fill();
 
     }
     
 
-    if(hasShovel){
+    if(shovelObj.held){
          videoCtx.drawImage(
             shovel,
-            x - shovel_size / 2,
-            y - shovel_size /2 ,
+            handObj.x - shovel_size / 2,
+            handObj.y - shovel_size /2 ,
             shovel_size,
             shovel_size
             );
 
             for (const mud of mudSpots) {
-            const dist = Math.sqrt(Math.pow(x - mud.x, 2) + Math.pow(y - mud.y, 2));
+            const dist = Math.sqrt(Math.pow(handObj.x - mud.x, 2) + Math.pow(handObj.y - mud.y, 2));
             if (dist < circleRadius) {
                 mud.cleaned = true;
                 console.log("Hid mud id:", mud.id);  
                  if (mud.hasGem) {
-                    gemSeen = true;
-                    gemX = mud.x;
-                    gemY = mud.y;
+                    gemObj.seen = true;
+                    gemObj.x = mud.x;
+                    gemObj.y = mud.y;
                     }
             }
 
@@ -223,12 +216,12 @@ function onHandsResults(results){
 
     if( results.multiHandLandmarks && results.multiHandLandmarks.length > 0){
         const landmarks = results.multiHandLandmarks[0];
-        handX = videoCanvas.width - (landmarks[8].x * videoCanvas.width);
-        handY = landmarks[8].y * videoCanvas.height;
+        handObj.x = videoCanvas.width - (landmarks[8].x * videoCanvas.width);
+        handObj.y = landmarks[8].y * videoCanvas.height;
 
-    handDetected = true;
+        handObj.detected = true;
     }else {
-        handDetected = false;
+        handObj.detected = false;
     }
 
 }
