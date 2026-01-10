@@ -1,5 +1,12 @@
 let video;
 
+let levelStartTime = performance.now();
+let elapsedTime = 0;
+let gemFoundTime = 0;
+let level = 1;
+const WIN_SCREEN_DURATION = 2000; // 2 seconds
+
+
 const videoCanvas = document.getElementById("videoCanvas");
 const videoCtx = videoCanvas.getContext("2d");
 // const paintCanvas = document.getElementById("paintCanvas");
@@ -26,6 +33,13 @@ const gemObj = {
     y: 0,
     seen: false
 };
+
+const GAME_STATE = {
+    PLAYING: "playing",
+    GEM_FOUND: "gem_found",
+}
+
+let gameState = GAME_STATE.PLAYING;
 
 const shovelObj = {
     x: videoCanvas.width - shovel_size - margin,
@@ -95,6 +109,7 @@ function makeRandomMudSpots(count){
             y: Math.floor(minY + Math.random() *(maxY - minY)),
             cleaned: false,
             hasGem: false,
+            cleanProgress:0 
         });
     }
 
@@ -106,10 +121,7 @@ function makeRandomMudSpots(count){
 }
 
 
-
 let mudSpots = makeRandomMudSpots(52);
-
-// const step_x = video.width / (icons.length + 1);
 
 
 // navigator.mediaDevices.getUserMedia({ video: true })
@@ -130,6 +142,7 @@ camera.start();
 function addPalette() {
       for(const mud of mudSpots){
         if(mud.cleaned)continue;
+        
         videoCtx.drawImage(
             img2,
             mud.x,
@@ -138,8 +151,6 @@ function addPalette() {
             circleRadius*2+7
         );
     }
-
-
     videoCtx.drawImage(shovel,shovelObj.x, margin , shovel_size, shovel_size )
     videoCtx.drawImage(img,shovelObj.x, margin + 100, shovel_size, shovel_size )
     if (gemObj.seen) {
@@ -148,19 +159,11 @@ function addPalette() {
 
 }
 
-
-function draw() {
-    videoCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height);
-    videoCtx.translate(video.width, 0);
-    videoCtx.scale(-1, 1);
-    videoCtx.drawImage(video, 0, 0, videoCanvas.width, videoCanvas.height);
-    videoCtx.setTransform(1, 0, 0, 1, 0, 0);
-
+function getDistance(){
     const distShovel = Math.sqrt(Math.pow(handObj.x - shovelObj.x, 2) + Math.pow(handObj.y - shovelObj.y, 2));
-
+    const distTrash = Math.sqrt(Math.pow(handObj.x - trashObj.x, 2) + Math.pow(handObj.y - trashObj.y, 2));
 
     if(handObj.detected){
-        const distTrash = Math.sqrt(Math.pow(handObj.x - trashObj.x, 2) + Math.pow(handObj.y - trashObj.y, 2));
     
          if(distShovel < circleRadius){
             shovelObj.held= true;   
@@ -176,9 +179,10 @@ function draw() {
         videoCtx.fill();
 
     }
-    
+}
 
-    if(shovelObj.held){
+function excavate(){
+     if(shovelObj.held){
          videoCtx.drawImage(
             shovel,
             handObj.x - shovel_size / 2,
@@ -189,13 +193,18 @@ function draw() {
 
             for (const mud of mudSpots) {
             const dist = Math.sqrt(Math.pow(handObj.x - mud.x, 2) + Math.pow(handObj.y - mud.y, 2));
-            if (dist < circleRadius) {
-                mud.cleaned = true;
-                console.log("Hid mud id:", mud.id);  
-                 if (mud.hasGem) {
+            if (dist < circleRadius && !mud.cleaned)  {
+                mud.cleanProgress++;
+                if(mud.cleanProgress > 3){
+                    mud.cleaned = true;
+                }
+                // console.log("Hid mud id:", mud.id);  
+                 if (mud.hasGem && !gemObj.seen)  {
                     gemObj.seen = true;
                     gemObj.x = mud.x;
                     gemObj.y = mud.y;
+                    gameState = GAME_STATE.GEM_FOUND;
+                    gemFoundTime = performance.now();
                     }
             }
 
@@ -206,9 +215,78 @@ function draw() {
     else{
         console.log('no shovel')
     }
-    
+}
+
+function nextLevel(){
+    mudSpots = makeRandomMudSpots(53);
+
+    gemObj.seen = false;
+    shovelObj.held = false;
+
+    levelStartTime = performance.now();
+    elapsedTime =0;
+
+    gameState = GAME_STATE.PLAYING;
+
+    level++;
+}
+
+function currentGameState(){
+    if( gameState === GAME_STATE.PLAYING){
+        elapsedTime = Math.floor(
+            (performance.now() - levelStartTime) / 1000
+        );
+    }
+
+    if(gameState === GAME_STATE.GEM_FOUND){
+        const elapsed = performance.now() - gemFoundTime;
+
+        // draw win screen
+        videoCtx.fillStyle = "rgba(0,0,0,0.6)";
+        videoCtx.fillRect(0, 0, videoCanvas.width, videoCanvas.height);
+
+        videoCtx.fillStyle = "gold";
+        videoCtx.font = "40px Arial";
+        videoCtx.textAlign = "center";
+        videoCtx.fillText("🎉 You found the gem!", videoCanvas.width / 2, 220);
+
+        videoCtx.font = "24px Arial";
+        videoCtx.fillText(`⏱ Time: ${elapsedTime}s`, videoCanvas.width / 2, 260);
+
+        // ⏱ AUTO ADVANCE
+        if (elapsed > WIN_SCREEN_DURATION) {
+            nextLevel();
+        }
+
+    }
+        
+    if( gameState === GAME_STATE.PLAYING){
+        getDistance()
+        excavate();
+    }
+}
+
+
+function draw() {
+    videoCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height); //clear canvas
+    //mirrored
+    videoCtx.translate(video.width, 0);
+    videoCtx.scale(-1, 1);
+    videoCtx.drawImage(video, 0, 0, videoCanvas.width, videoCanvas.height);
+    videoCtx.setTransform(1, 0, 0, 1, 0, 0);
+     
 
     addPalette();
+
+    currentGameState();
+
+    videoCtx.fillStyle = "white";
+    videoCtx.font = "20px Arial";
+    videoCtx.textAlign = "left";
+    videoCtx.fillText(`⏱ Time: ${elapsedTime}s`, 20, 30);
+    videoCtx.fillText(`Level ${level}`, 20,60);
+
+
     requestAnimationFrame(draw);
 }
 
