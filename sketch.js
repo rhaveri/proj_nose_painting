@@ -59,6 +59,9 @@ const trashObj = {
 const handObj = {
     x: 0,
     y: 0,
+    thumbX: 0,
+    thumbY: 0,
+    pinching: false,
     detected: false
 };
 
@@ -151,8 +154,8 @@ function addPalette() {
             circleRadius*2+7
         );
     }
-    videoCtx.drawImage(shovel,shovelObj.x, margin , shovel_size, shovel_size )
-    videoCtx.drawImage(img,shovelObj.x, margin + 100, shovel_size, shovel_size )
+    videoCtx.drawImage(shovel,shovelObj.x, shovelObj.y , shovel_size, shovel_size )
+    videoCtx.drawImage(img,shovelObj.x, trashObj.y, shovel_size, shovel_size )
     if (gemObj.seen) {
         videoCtx.drawImage(gem, gemObj.x, gemObj.y, 50, 50);
     }
@@ -160,29 +163,34 @@ function addPalette() {
 }
 
 function getDistance(){
-    const distShovel = Math.sqrt(Math.pow(handObj.x - shovelObj.x, 2) + Math.pow(handObj.y - shovelObj.y, 2));
-    const distTrash = Math.sqrt(Math.pow(handObj.x - trashObj.x, 2) + Math.pow(handObj.y - trashObj.y, 2));
+    const shovelX = shovelObj.x + shovelObj.size /2 ;
+    const shovelY = shovelObj.y + shovelObj.size /2;
+    const trashX = trashObj.x + shovelObj.size /2 ;
+    const trashY = trashObj.y + shovelObj.size /2;
+
+    const distShovel = Math.sqrt(Math.pow(handObj.x - shovelX, 2) + Math.pow(handObj.y - shovelY, 2));
+    const distTrash = Math.sqrt(Math.pow(handObj.x - trashX, 2) + Math.pow(handObj.y - trashY, 2));
 
     if(handObj.detected){
     
-         if(distShovel < circleRadius){
+         if(distShovel < 50){
             shovelObj.held= true;   
         } 
     
-        if(distTrash< circleRadius){
+        if(distTrash< 50){
             shovelObj.held = false;
         }
 
         videoCtx.beginPath();
         videoCtx.arc(handObj.x, handObj.y, 10, 0, Math.PI * 2);
-        videoCtx.fillStyle = "rgba(0,255,0,0.6)";
+        videoCtx.fillStyle = "rgba(0,255,0,0.6)";// green dot pointer
         videoCtx.fill();
 
     }
 }
 
 function excavate(){
-     if(shovelObj.held){
+     if(shovelObj.held && handObj.pinching){
          videoCtx.drawImage(
             shovel,
             handObj.x - shovel_size / 2,
@@ -280,7 +288,7 @@ function draw() {
 
     currentGameState();
 
-    videoCtx.fillStyle = "white";
+    videoCtx.fillStyle = "white"; 
     videoCtx.font = "20px Arial";
     videoCtx.textAlign = "left";
     videoCtx.fillText(`⏱ Time: ${elapsedTime}s`, 20, 30);
@@ -296,10 +304,15 @@ function onHandsResults(results){
         const landmarks = results.multiHandLandmarks[0];
         handObj.x = videoCanvas.width - (landmarks[8].x * videoCanvas.width);
         handObj.y = landmarks[8].y * videoCanvas.height;
+        handObj.thumbX = videoCanvas.width - (landmarks[4].x * videoCanvas.width);
+        handObj.thumbY = landmarks[4].y * videoCanvas.height;
 
+        const pinchDistance = Math.sqrt(Math.pow(handObj.x - handObj.thumbX, 2) + Math.pow(handObj.y - handObj.thumbY, 2));
+        handObj.pinching = pinchDistance < 35;
         handObj.detected = true;
     }else {
         handObj.detected = false;
+        handObj.pinching = false;
     }
 
 }
