@@ -16,6 +16,10 @@ const circleRadius = 50;
 const scrubSound = document.getElementById('scrubSound');
 const winSound = document.getElementById('winSound');   
 
+const frameImg = new Image();
+frameImg.src = './frame.png';
+
+
 const img = new Image();
 img.src = './trash-icon.webp';
 
@@ -368,10 +372,13 @@ function draw() {
     videoCtx.drawImage(video, 0, 0, videoCanvas.width, videoCanvas.height);
     videoCtx.setTransform(1, 0, 0, 1, 0, 0);
      
+    drawFrame();
 
     addPalette();
 
     currentGameState();
+
+    
 
     if (gameState !== GAME_STATE.START) {
         videoCtx.fillStyle = "white"; 
@@ -388,10 +395,23 @@ function draw() {
         videoCtx.fillText(handObj.pinching ? "✅ Pinching" : "❌ Not Pinching", 20, 110);
     }
 
-    requestAnimationFrame(draw);
+       
+       requestAnimationFrame(draw);
     
     
 }
+
+function drawFrame() {
+    // Draw the frame covering the entire canvas
+    videoCtx.drawImage(
+        frameImg,
+        0,
+        0,
+        videoCanvas.width,
+        videoCanvas.height
+    );
+}
+
 
 function onHandsResults(results){
 
