@@ -1,10 +1,9 @@
 let video;
 
-let levelStartTime = performance.now();
-let elapsedTime = 0;
 let gemFoundTime = 0;
 let level = 1;
 const WIN_SCREEN_DURATION = 2000; // 2 seconds
+
 
 
 const videoCanvas = document.getElementById("videoCanvas");
@@ -13,6 +12,9 @@ const videoCtx = videoCanvas.getContext("2d");
 // const paintCtx = paintCanvas.getContext("2d");
 
 const circleRadius = 50;
+
+const scrubSound = document.getElementById('scrubSound');
+const winSound = document.getElementById('winSound');   
 
 const img = new Image();
 img.src = './trash-icon.webp';
@@ -35,11 +37,14 @@ const gemObj = {
 };
 
 const GAME_STATE = {
+    START: "start",
     PLAYING: "playing",
     GEM_FOUND: "gem_found",
 }
 
-let gameState = GAME_STATE.PLAYING;
+let gameState = GAME_STATE.START;
+let levelStartTime = 0; 
+let elapsedTime = 0;
 
 const shovelObj = {
     x: videoCanvas.width - shovel_size - margin,
@@ -127,6 +132,63 @@ function makeRandomMudSpots(count){
 let mudSpots = makeRandomMudSpots(52);
 
 
+
+
+scrubSound.volume = 0.5;
+winSound.volume = 0.7;
+
+// Explicitly load them
+scrubSound.load();
+winSound.load();
+
+let soundUNlocked = false;
+
+// This function runs once when you click the screen
+function startGame() {
+    if (gameState === GAME_STATE.START) {
+        // 1. "Wake up" the audio elements
+        scrubSound.play();
+        scrubSound.pause();
+        scrubSound.currentTime = 0;
+
+        winSound.play();
+        winSound.pause();
+        winSound.currentTime = 0;
+
+        // 2. Allow sound to play during the game
+        soundUNlocked = true;
+
+        // 3. Set the timer and change state
+        levelStartTime = performance.now();
+        gameState = GAME_STATE.PLAYING;
+
+        // 4. Stop listening for clicks so this doesn't run again
+        window.removeEventListener('click', startGame);
+    }
+}
+
+window.addEventListener('click', startGame);
+
+let lastScrubTime = 0;
+function playScrubSound() {
+    if (soundUNlocked === true) {
+        let now = performance.now();
+        if (now - lastScrubTime > 200) {
+            scrubSound.currentTime = 0;
+            scrubSound.play();
+            lastScrubTime = now;
+        }
+    }
+}
+
+function playWinSound() {
+    if (soundUNlocked === true) {
+        winSound.pause();
+        winSound.currentTime = 0;
+        winSound.play();
+    }
+}
+
 // navigator.mediaDevices.getUserMedia({ video: true })
 //     .then(stream => {
 //     video.srcObject = stream;
@@ -203,6 +265,9 @@ function excavate(){
             const dist = Math.sqrt(Math.pow(handObj.x - mud.x, 2) + Math.pow(handObj.y - mud.y, 2));
             if (dist < circleRadius && !mud.cleaned)  {
                 mud.cleanProgress++;
+
+                playScrubSound();
+
                 if(mud.cleanProgress > 3){
                     mud.cleaned = true;
                 }
@@ -213,16 +278,17 @@ function excavate(){
                     gemObj.y = mud.y;
                     gameState = GAME_STATE.GEM_FOUND;
                     gemFoundTime = performance.now();
-                    }
+
+                    playWinSound();
+        
+                }
             }
 
         }
 
     }    
     
-    else{
-        console.log('no shovel')
-    }
+    
 }
 
 function nextLevel(){
@@ -240,10 +306,29 @@ function nextLevel(){
 }
 
 function currentGameState(){
+    if (gameState === GAME_STATE.START) {
+        // Darken the background slightly
+        videoCtx.fillStyle = "rgba(0,0,0,0.6)";
+        videoCtx.fillRect(0, 0, videoCanvas.width, videoCanvas.height);
+
+        // Draw Start Text
+        videoCtx.fillStyle = "white";
+        videoCtx.textAlign = "center";
+        videoCtx.font = "bold 40px Arial";
+        videoCtx.fillText("READY TO DIG?", videoCanvas.width / 2, 220);
+        
+        videoCtx.font = "20px Arial";
+        videoCtx.fillText("CLICK ANYWHERE TO START", videoCanvas.width / 2, 270);
+        return; // Don't run the rest of the game logic yet
+    }
+
+
     if( gameState === GAME_STATE.PLAYING){
         elapsedTime = Math.floor(
             (performance.now() - levelStartTime) / 1000
         );
+        getDistance();
+        excavate();
     }
 
     if(gameState === GAME_STATE.GEM_FOUND){
@@ -288,14 +373,24 @@ function draw() {
 
     currentGameState();
 
-    videoCtx.fillStyle = "white"; 
-    videoCtx.font = "20px Arial";
-    videoCtx.textAlign = "left";
-    videoCtx.fillText(`⏱ Time: ${elapsedTime}s`, 20, 30);
-    videoCtx.fillText(`Level ${level}`, 20,60);
+    if (gameState !== GAME_STATE.START) {
+        videoCtx.fillStyle = "white"; 
+        videoCtx.font = "20px Arial";
+        videoCtx.textAlign = "left";
+        videoCtx.fillText(`⏱ Time: ${elapsedTime}s`, 20, 30);
+        videoCtx.fillText(`Level ${level}`, 20,60);
 
+        // THIS PART HELPS YOU TROUBLESHOOT:
+        videoCtx.fillStyle = shovelObj.held ? "lime" : "red";
+        videoCtx.fillText(shovelObj.held ? "✅ Shovel Held" : "❌ Shovel Not Held", 20, 85);
+        
+        videoCtx.fillStyle = handObj.pinching ? "lime" : "red";
+        videoCtx.fillText(handObj.pinching ? "✅ Pinching" : "❌ Not Pinching", 20, 110);
+    }
 
     requestAnimationFrame(draw);
+    
+    
 }
 
 function onHandsResults(results){
@@ -308,7 +403,7 @@ function onHandsResults(results){
         handObj.thumbY = landmarks[4].y * videoCanvas.height;
 
         const pinchDistance = Math.sqrt(Math.pow(handObj.x - handObj.thumbX, 2) + Math.pow(handObj.y - handObj.thumbY, 2));
-        handObj.pinching = pinchDistance < 35;
+        handObj.pinching = pinchDistance < 45;
         handObj.detected = true;
     }else {
         handObj.detected = false;

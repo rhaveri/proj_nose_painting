@@ -8,46 +8,65 @@
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 
-  <style>L
+  <style>
+
     body {
-      margin: 0;
+      
+
+      width: 100vw;
       height: 100vh;
       display: flex;
       justify-content: center;
       align-items: center;
-      background-color: #f0f0f0;
+      
+      background-color: #111;
+      overflow: hidden;
+      margin: 0;
     }
 
-    #container {
-      display: flex;
-      flex-direction: row;
-      gap: 20px;
-      align-items: center;
+    @media screen and (orientation:landscape) {
+      #container {
+        width: 100%;
+        max-width: 133vh; 
+        max-height: 100vh;
+        margin-left: auto; 
+        margin-right: auto;
+
+      }
     }
 
     canvas {
-      border: 1px solid black;
-      width: 640px;
-      height: 480px;
+     
+      width: 100%;
+      height: auto;
+      display: block;
+      background: black;
     }
 
   </style>
 </head>
 <body>
   <div id="container">
-    <canvas id="videoCanvas" width="640" height="480"></canvas>
+    <canvas id="videoCanvas" width="640" height="480"></canvas> 
     <!-- <canvas id="paintCanvas" width="640" height="480"></canvas> -->
 
     <!-- <div id="sideBar" style="display: flex; flex-direction: column; gap: 20px; margin-left: 10px;">
         <img id="shovelIcon" src="./shovel.webp" width="60" height="60">
         <img id="trashIcon" src="./trash-icon.webp" width="60" height="60">
-    </div> -->
+    </div>   -->
   </div>
 
+<!-- Add these to your index.html -->
+<audio id="scrubSound" preload="auto">
+    <source src="digging_sound.wav" type="audio/mpeg" controls preload="auto">
+</audio>
+
+<audio id="winSound" preload="auto">
+    <source src="bell-sound.wav" type="audio/mpeg">
+</audio>
+
+  <script src="sketch.js"></script> 
 
 
-  <script src="sketch.js"></script>
-
- 
 </body>
 </html>
