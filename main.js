@@ -52,6 +52,8 @@ function mainF() {
         
         videoCtx.fillStyle = handObj.pinching ? "lime" : "red";
         videoCtx.fillText(handObj.pinching ? "✅ Pinching" : "❌ Not Pinching", 20, 110);
+
+        videoCtx.fillText(`Gems Found: ${foundGems} / ${noOfGems}`, 20, 135);
     }
 
        

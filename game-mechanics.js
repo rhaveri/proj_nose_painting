@@ -1,3 +1,6 @@
+let noOfGems = getRandomInt(1, 2);
+let foundGems = 0;
+
 function makeRandomMudSpots(count){
 
     const spots = [];
@@ -6,6 +9,7 @@ function makeRandomMudSpots(count){
     const minY = 80;
     const maxY = videoCanvas.height - 60;
 
+
     for(let i=0 ; i<count; i++){
         spots.push({
             id: i+1,
@@ -13,13 +17,22 @@ function makeRandomMudSpots(count){
             y: Math.floor(minY + Math.random() *(maxY - minY)),
             cleaned: false,
             hasGem: false,
+            gemFound: false,
             cleanProgress:0 
         });
     }
 
-    const gemIndex = Math.floor(Math.random() * spots.length);
-    spots[gemIndex].hasGem = true;
-
+    for(let i=1; i<=noOfGems;i++){
+        let gemIndex = Math.floor(Math.random() * spots.length);
+        if(spots[gemIndex].hasGem === false){
+             spots[gemIndex].hasGem = true;
+        }else{
+            i--;// If we picked a spot that already has a gem, 
+                // we subtract 1 so the loop repeats this round.
+        }
+       
+    }
+    
     return spots;
 
 }
@@ -62,7 +75,7 @@ function getDistance(){
 
 
 function excavate(){
-     if (gameState !== GAME_STATE.PLAYING) return;//dont dig if game finished
+      if (gameState !== GAME_STATE.PLAYING) return;//dont dig if game finished
 
      if(shovelObj.held && handObj.pinching){
          videoCtx.drawImage(
@@ -83,13 +96,20 @@ function excavate(){
                 if(mud.cleanProgress > 3){
                     mud.cleaned = true;
                 }
-                 if (mud.hasGem && !gemObj.seen)  {
-                    gemObj.seen = true;
-                    gemObj.x = mud.x;
-                    gemObj.y = mud.y;
-                    gameState = GAME_STATE.GEM_FOUND;
-                    gemFoundTime = performance.now();
+                 if (mud.hasGem && !mud.gemFound)  {
+                    mud.gemFound = true;
+                    // gemObj.x = mud.x;
+                    // gemObj.y = mud.y;
+                    foundGems++;
                     playWinSound();
+
+                    if(foundGems === noOfGems){
+                        gameState = GAME_STATE.GEM_FOUND;
+                        gemFoundTime = performance.now();
+                        // playWinSound();
+                       
+
+                    }                    
                 }
             }
         }
@@ -97,9 +117,13 @@ function excavate(){
 }
 
 function nextLevel(){
+    level++;
+     noOfGems = getRandomInt(1,level+2);    // Update number of gems for the new level
+    foundGems = 0; // Reset counter
+     
     mudSpots = makeRandomMudSpots(getRandomInt(50,100));
 
-    gemObj.seen = false;
+    // gemObj.seen = false;
     shovelObj.held = false;
 
     levelStartTime = performance.now();
@@ -107,5 +131,5 @@ function nextLevel(){
 
     gameState = GAME_STATE.PLAYING;
 
-    level++;
+    
 }

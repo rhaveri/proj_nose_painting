@@ -53,10 +53,14 @@ function drawObjs() {
             circleRadius*2+7
         );
     }
+
     videoCtx.drawImage(shovel,shovelObj.x, shovelObj.y , shovel_size, shovel_size )
     videoCtx.drawImage(img,shovelObj.x, trashObj.y, shovel_size, shovel_size )
-    if (gemObj.seen) {
-        videoCtx.drawImage(gem, gemObj.x, gemObj.y, 50, 50);
+    
+    for (const mud of mudSpots) {
+        if (mud.gemFound) {
+            videoCtx.drawImage(gem, mud.x + 20, mud.y + 20, 50, 50);
+        }
     }
 }
 
