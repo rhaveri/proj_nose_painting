@@ -1,0 +1,111 @@
+function makeRandomMudSpots(count){
+
+    const spots = [];
+    const minX = 40; //keep away fRom otheR icons
+    const maxX = videoCanvas.width - 120;
+    const minY = 80;
+    const maxY = videoCanvas.height - 60;
+
+    for(let i=0 ; i<count; i++){
+        spots.push({
+            id: i+1,
+            x: Math.floor(minX +Math.random() * (maxX - minX)),
+            y: Math.floor(minY + Math.random() *(maxY - minY)),
+            cleaned: false,
+            hasGem: false,
+            cleanProgress:0 
+        });
+    }
+
+    const gemIndex = Math.floor(Math.random() * spots.length);
+    spots[gemIndex].hasGem = true;
+
+    return spots;
+
+}
+
+function getRandomInt(min, max) {
+  const minCeiled = Math.ceil(min);
+  const maxFloored = Math.floor(max);
+  return Math.floor(Math.random() * (maxFloored - minCeiled) + minCeiled);
+}
+
+let mudSpots = makeRandomMudSpots(getRandomInt(50,100));
+
+
+function getDistance(){
+    const shovelX = shovelObj.x + shovelObj.size /2 ;
+    const shovelY = shovelObj.y + shovelObj.size /2;
+    const trashX = trashObj.x + shovelObj.size /2 ;
+    const trashY = trashObj.y + shovelObj.size /2;
+
+    const distShovel = Math.sqrt(Math.pow(handObj.x - shovelX, 2) + Math.pow(handObj.y - shovelY, 2));
+    const distTrash = Math.sqrt(Math.pow(handObj.x - trashX, 2) + Math.pow(handObj.y - trashY, 2));
+
+    if(handObj.detected){
+    
+         if(distShovel < 50){
+            shovelObj.held= true;   
+        } 
+    
+        if(distTrash< 40){
+            shovelObj.held = false;
+        }
+
+        videoCtx.beginPath();
+        videoCtx.arc(handObj.x, handObj.y, 10, 0, Math.PI * 2);
+        videoCtx.fillStyle = "rgba(0,255,0,0.6)";// green dot pointer
+        videoCtx.fill();
+
+    }
+}
+
+
+function excavate(){
+     if (gameState !== GAME_STATE.PLAYING) return;//dont dig if game finished
+
+     if(shovelObj.held && handObj.pinching){
+         videoCtx.drawImage(
+            shovel,
+            handObj.x - shovel_size / 2,
+            handObj.y - shovel_size /2 ,
+            shovel_size,
+            shovel_size
+            );
+
+            for (const mud of mudSpots) {
+            const dist = Math.sqrt(Math.pow(handObj.x - mud.x, 2) + Math.pow(handObj.y - mud.y, 2));
+            if (dist < circleRadius && !mud.cleaned)  {
+                mud.cleanProgress++;
+
+                playScrubSound();
+
+                if(mud.cleanProgress > 3){
+                    mud.cleaned = true;
+                }
+                 if (mud.hasGem && !gemObj.seen)  {
+                    gemObj.seen = true;
+                    gemObj.x = mud.x;
+                    gemObj.y = mud.y;
+                    gameState = GAME_STATE.GEM_FOUND;
+                    gemFoundTime = performance.now();
+                    playWinSound();
+                }
+            }
+        }
+    }      
+}
+
+function nextLevel(){
+    mudSpots = makeRandomMudSpots(getRandomInt(50,100));
+
+    gemObj.seen = false;
+    shovelObj.held = false;
+
+    levelStartTime = performance.now();
+    elapsedTime =0;
+
+    gameState = GAME_STATE.PLAYING;
+
+    level++;
+}
