@@ -22,6 +22,16 @@ closedChest.src = './assets/closedchest1.png';
 const dremel = new Image();
 dremel.src = './assets/demel.png';
 
+const key = new Image();
+key.src = './assets/key.png';
+
+const fossil = new Image();
+fossil.src = './assets/fossil11.png';
+
+const fossil2 = new Image();
+fossil2.src = './assets/fossil22.png';
+
+
 const scrubSound = document.getElementById('scrubSound');
 const winSound = document.getElementById('winSound');   
 scrubSound.volume = 0.5;
@@ -65,12 +75,20 @@ function drawObjs() {
 
     videoCtx.drawImage(shovel,shovelObj.x, shovelObj.y , shovel_size, shovel_size )
     videoCtx.drawImage(img,shovelObj.x, trashObj.y, shovel_size, shovel_size )
-    videoCtx.drawImage(closedChest, shovelObj.x, closedChestObj.y, shovel_size, shovel_size)
+    // videoCtx.drawImage(closedChest, shovelObj.x, closedChestObj.y, shovel_size, shovel_size)
     videoCtx.drawImage(dremel, dremelObj.x, dremelObj.y, shovel_size, shovel_size)
+    // videoCtx.drawImage(fossil, fossilObj.x, fossil.y, shovel_size, shovel_size)
+
     
     for (const mud of mudSpots) {
         if (mud.gemFound) {
             videoCtx.drawImage(gem, mud.x + 20, mud.y + 20, 50, 50);
+        }
+        if (mud.chestFound){
+            videoCtx.drawImage(closedChest, mud.x + 20, mud.y + 20, 120, 120);
+        }
+        if (mud.fossilFound){
+            videoCtx.drawImage(fossil, mud.x + 20, mud.y + 20, 50, 50);
         }
     }
 }
@@ -136,10 +154,6 @@ function currentGameState(){
 
     }
         
-    if( gameState === GAME_STATE.PLAYING){
-        getDistance()
-        excavate();
-    }
 }
 
 function drawFrame() {

@@ -40,7 +40,14 @@ const closedChestObj ={
     x: videoCanvas.width - shovel_size - margin,
     y: margin + 300,
     size: shovel_size,
-    // found: false
+    found: false
+}
+
+const fossilObj ={
+    x: videoCanvas.width - shovel_size - margin,
+    y: margin + 400,
+    size: shovel_size,
+    found: false
 }
 
 const dremelObj = {

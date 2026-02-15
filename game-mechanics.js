@@ -1,5 +1,9 @@
 let noOfGems = getRandomInt(1, 2);
 let foundGems = 0;
+let noOfChests = 1;
+let foundChests = 0;
+let noOfFossils = 1; /// how many, not sure
+let foundFossils = 0;
 
 function makeRandomMudSpots(count){
 
@@ -18,6 +22,10 @@ function makeRandomMudSpots(count){
             cleaned: false,
             hasGem: false,
             gemFound: false,
+            hasFossil: false,
+            fossilFound: false,
+            hasChest:false,
+            chestFound: false,
             cleanProgress:0 
         });
     }
@@ -32,6 +40,36 @@ function makeRandomMudSpots(count){
         }
        
     }
+
+    let assignedIndexes = [];
+
+    //get already used index from muds with gem 
+    for (let i = 0; i < spots.length; i++) {
+        if (spots[i].hasGem) {
+            assignedIndexes.push(i);
+        }
+    }
+
+    for (let i = 0; i < noOfChests; i++) {
+        let index;
+        do {
+            index = Math.floor(Math.random() * spots.length);
+        } while (assignedIndexes.includes(index));
+
+        spots[index].hasChest = true;
+        assignedIndexes.push(index);
+    }
+
+    for (let i = 0; i < noOfFossils; i++) {
+        let index;
+        do {
+            index = Math.floor(Math.random() * spots.length);
+        } while (assignedIndexes.includes(index));
+
+        spots[index].hasFossil = true;
+        assignedIndexes.push(index);
+    }
+
     
     return spots;
 
@@ -96,21 +134,33 @@ function excavate(){
                 if(mud.cleanProgress > 3){
                     mud.cleaned = true;
                 }
-                 if (mud.hasGem && !mud.gemFound)  {
+                if(mud.hasChest && !mud.chestFound){
+                    mud.chestFound = true;
+                    foundChests++;
+                    playWinSound();
+
+                }
+                if(mud.hasFossil && !mud.fossilFound){
+                    mud.fossilFound = true;
+                    foundFossils++;
+                    playWinSound();
+
+                }
+                if (mud.hasGem && !mud.gemFound)  {
                     mud.gemFound = true;
                     // gemObj.x = mud.x;
                     // gemObj.y = mud.y;
                     foundGems++;
-                    playWinSound();
+                    playWinSound();                   
+                }
 
-                    if(foundGems === noOfGems){
+                 if(foundGems === noOfGems &&  foundChests === noOfChests && foundFossils === noOfFossils){
                         gameState = GAME_STATE.GEM_FOUND;
                         gemFoundTime = performance.now();
                         // playWinSound();
                        
 
-                    }                    
-                }
+                    } 
             }
         }
     }      
@@ -120,7 +170,9 @@ function nextLevel(){
     level++;
     noOfGems = getRandomInt(1,level+2);    // Update number of gems for the new level
     foundGems = 0; // Reset counter
-     
+    foundChests =0;
+    foundFossils =0;
+
     mudSpots = makeRandomMudSpots(getRandomInt(50,100));
 
     // gemObj.seen = false;
