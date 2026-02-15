@@ -1,5 +1,5 @@
 const frameImg = new Image();
-frameImg.src = 'output-onlinepngtools.png';
+frameImg.src = 'frame.png';
 
 const img = new Image();
 img.src = './trash-icon.webp';
@@ -12,6 +12,15 @@ shovel.src = './shovel.webp';
 
 const gem = new Image();
 gem.src = './gem.webp';
+
+const openChest = new Image();
+openChest.src = './assets/openchest1.png';
+
+const closedChest = new Image();
+closedChest.src = './assets/closedchest1.png';
+
+const dremel = new Image();
+dremel.src = './assets/demel.png';
 
 const scrubSound = document.getElementById('scrubSound');
 const winSound = document.getElementById('winSound');   
@@ -56,6 +65,8 @@ function drawObjs() {
 
     videoCtx.drawImage(shovel,shovelObj.x, shovelObj.y , shovel_size, shovel_size )
     videoCtx.drawImage(img,shovelObj.x, trashObj.y, shovel_size, shovel_size )
+    videoCtx.drawImage(closedChest, shovelObj.x, closedChestObj.y, shovel_size, shovel_size)
+    videoCtx.drawImage(dremel, dremelObj.x, dremelObj.y, shovel_size, shovel_size)
     
     for (const mud of mudSpots) {
         if (mud.gemFound) {
@@ -66,12 +77,25 @@ function drawObjs() {
 
 //draws the Win Screen and the Start Screen
 function currentGameState(){
+    if (gameState === GAME_STATE.SET_CODE){
+        videoCtx.fillStyle = "black";
+        videoCtx.fillRect(0, 0, videoCanvas.width, videoCanvas.height);
+
+        videoCtx.fillStyle = "white";
+        videoCtx.textAlign = "center";
+        videoCtx.font = "30px Arial";
+        videoCtx.fillText("Supervisor: Enter 3-Digit Code", videoCanvas.width/2, 200);
+
+        videoCtx.font = "40px Arial";
+        videoCtx.fillText(code.padEnd(3, "_"), videoCanvas.width/2, 260);
+
+        return;
+    }
+
     if (gameState === GAME_STATE.START) {
-        // Darken the background slightly
         videoCtx.fillStyle = "rgba(0,0,0,0.6)";
         videoCtx.fillRect(0, 0, videoCanvas.width, videoCanvas.height);
 
-        // Draw Start Text
         videoCtx.fillStyle = "white";
         videoCtx.textAlign = "center";
         videoCtx.font = "bold 40px Arial";
@@ -79,7 +103,7 @@ function currentGameState(){
         
         videoCtx.font = "20px Arial";
         videoCtx.fillText("CLICK ANYWHERE TO START", videoCanvas.width / 2, 270);
-        return; // Don't run the rest of the game logic yet
+        return; 
     }
 
 
@@ -101,12 +125,11 @@ function currentGameState(){
         videoCtx.fillStyle = "gold";
         videoCtx.font = "40px Arial";
         videoCtx.textAlign = "center";
-        videoCtx.fillText("🎉 You found the gem!", videoCanvas.width / 2, 220);
+        videoCtx.fillText(" You found the gem!", videoCanvas.width / 2, 220);
 
         videoCtx.font = "24px Arial";
-        videoCtx.fillText(`⏱ Time: ${elapsedTime}s`, videoCanvas.width / 2, 260);
+        videoCtx.fillText(` Time: ${elapsedTime}s`, videoCanvas.width / 2, 260);
 
-        // ⏱ AUTO ADVANCE
         if (elapsed > WIN_SCREEN_DURATION) {
             nextLevel();
         }
@@ -120,7 +143,7 @@ function currentGameState(){
 }
 
 function drawFrame() {
-    // Draw the frame covering the entire canvas
+    // the frame covering the entire canvas
     videoCtx.drawImage(
         frameImg,
         0,
@@ -130,8 +153,8 @@ function drawFrame() {
     );
 }
 
-function applyCameraTint() {
-    // Warm dirt-like tint ???
-    videoCtx.fillStyle = "rgba(120, 90, 40, 0.15)";
-    videoCtx.fillRect(0, 0, videoCanvas.width, videoCanvas.height);
-}
+// function applyCameraTint() {
+//     // Warm dirt-like tint ???
+//     videoCtx.fillStyle = "rgba(120, 90, 40, 0.15)";
+//     videoCtx.fillRect(0, 0, videoCanvas.width, videoCanvas.height);
+// }

@@ -8,14 +8,12 @@ function startGame() {
         winSound.pause();
         winSound.currentTime = 0;
 
-        // 2. Allow sound to play during the game
+        // sound to play during the game
         soundUNlocked = true;
 
-        // 3. Set the timer and change state
         levelStartTime = performance.now();
         gameState = GAME_STATE.PLAYING;
 
-        // 4. Stop listening for clicks so this doesn't run again
         window.removeEventListener('click', startGame);
     }
 }
@@ -23,7 +21,7 @@ window.addEventListener('click', startGame);
 
 
 function mainF() {
-    videoCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height); //clear canvas
+    videoCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height); 
     //mirrored
     videoCtx.translate(video.width, 0);
     videoCtx.scale(-1, 1);
@@ -37,6 +35,7 @@ function mainF() {
     drawObjs();
 
     currentGameState();
+    console.log(gameState);
 
     
 
@@ -54,6 +53,7 @@ function mainF() {
         videoCtx.fillText(handObj.pinching ? "✅ Pinching" : "❌ Not Pinching", 20, 110);
 
         videoCtx.fillText(`Gems Found: ${foundGems} / ${noOfGems}`, 20, 135);
+        videoCtx.fillText(revealedDigits.join(" "), 20, 160);
     }
 
        

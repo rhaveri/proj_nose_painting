@@ -5,12 +5,20 @@ videoCanvas.width = 640;
 videoCanvas.height = 480;
 
 const GAME_STATE = {
+    SET_CODE: "set_code",
     START: "start",
     PLAYING: "playing",
     GEM_FOUND: "gem_found",
+
 }
 
-let gameState = GAME_STATE.START;
+let gameState = GAME_STATE.SET_CODE;  
+
+let code = "";
+let digits = [];
+let revealedDigits = ["_", "_", "_"];
+
+
 let level = 1;
 let levelStartTime = 0; 
 let elapsedTime = 0;
@@ -28,6 +36,19 @@ const gemObj = {
     seen: false
 };
 
+const closedChestObj ={
+    x: videoCanvas.width - shovel_size - margin,
+    y: margin + 300,
+    size: shovel_size,
+    // found: false
+}
+
+const dremelObj = {
+    x: videoCanvas.width - shovel_size - margin,
+    y: margin + 200,
+    size: shovel_size,
+    held: false
+}
 
 const shovelObj = {
     x: videoCanvas.width - shovel_size - margin,

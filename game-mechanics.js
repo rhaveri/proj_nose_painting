@@ -27,8 +27,8 @@ function makeRandomMudSpots(count){
         if(spots[gemIndex].hasGem === false){
              spots[gemIndex].hasGem = true;
         }else{
-            i--;// If we picked a spot that already has a gem, 
-                // we subtract 1 so the loop repeats this round.
+            i--;// If we picked a spot that already has a gem
+                // we subtract 1 so the loop repeats this round
         }
        
     }
@@ -118,7 +118,7 @@ function excavate(){
 
 function nextLevel(){
     level++;
-     noOfGems = getRandomInt(1,level+2);    // Update number of gems for the new level
+    noOfGems = getRandomInt(1,level+2);    // Update number of gems for the new level
     foundGems = 0; // Reset counter
      
     mudSpots = makeRandomMudSpots(getRandomInt(50,100));
@@ -133,3 +133,22 @@ function nextLevel(){
 
     
 }
+
+window.addEventListener("keydown", (e) => {
+
+    if (gameState !== GAME_STATE.SET_CODE) return;
+
+    if (e.key >= "0" && e.key <= "9" && code.length < 3) {
+        code += e.key;
+    }
+
+    if (e.key === "Backspace") {
+        code = code.slice(0, -1);
+    }
+
+    if (code.length === 3) {
+        enteredDigits = code.split("").map(Number);
+        revealedDigits = [...enteredDigits];  // show them for now
+        gameState = GAME_STATE.START;
+    }
+});
